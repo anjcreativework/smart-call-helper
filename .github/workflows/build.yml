@@ -1,4 +1,4 @@
-name: Android Build
+name: Android APK and AAB Build
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Validate and build Android project
+    name: Build Smart Call Helper APK and AAB
     runs-on: ubuntu-latest
 
     steps:
@@ -30,14 +30,15 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Validate Gradle configuration
-        run: gradle help
+      - name: Build debug APK and release AAB
+        run: gradle :app:assembleDebug :app:bundleRelease
 
-      - name: Build Android app
-        if: hashFiles('app/build.gradle', 'app/build.gradle.kts') != ''
-        run: gradle :app:assembleDebug
-
-      - name: Report missing app module
-        if: hashFiles('app/build.gradle', 'app/build.gradle.kts') == ''
-        run: |
-          echo "::warning::The app module is not present yet. Root Gradle configuration was validated; add app/build.gradle.kts and app source files to enable APK builds."
+      - name: Upload APK and AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: Smart-Call-Helper-Android-Build
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 14
