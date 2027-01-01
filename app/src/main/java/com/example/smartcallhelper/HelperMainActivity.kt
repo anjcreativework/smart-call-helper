@@ -254,6 +254,21 @@ class HelperMainActivity : ComponentActivity() {
         container.addView(openBtn)
         container.addView(permBtn)
         root.addView(container)
+        // Auto-adjust padding for any phone's status bar, camera notch, and navigation bar
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(container) { view, insets ->
+            val systemBars = insets.getInsets(
+                androidx.core.view.WindowInsetsCompat.Type.systemBars() or
+                    androidx.core.view.WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(
+                24.dp() + systemBars.left,
+                24.dp() + systemBars.top,
+                24.dp() + systemBars.right,
+                24.dp() + systemBars.bottom
+            )
+            insets
+        }
+
         setContentView(root)
     }
 
