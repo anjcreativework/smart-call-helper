@@ -13,16 +13,18 @@ import androidx.activity.result.contract.ActivityResultContracts
 
 class HelperMainActivity : ComponentActivity() {
 
-    private val notificationPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
+    private val permissionsLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
     ) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        val permissions = mutableListOf(Manifest.permission.RECORD_AUDIO)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            permissions += Manifest.permission.POST_NOTIFICATIONS
         }
+        permissionsLauncher.launch(permissions.toTypedArray())
 
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -35,7 +37,7 @@ class HelperMainActivity : ComponentActivity() {
         }
 
         val info = TextView(this).apply {
-            text = "\nEnable Accessibility Service to receive reminders when WhatsApp, Messenger, Telegram, Viber, or Phone is opened.\n\nPrivacy: Smart Call Helper does not access microphone audio and does not record calls.\n"
+            text = "\nEnable Accessibility Service to receive reminders when WhatsApp, Messenger, Telegram, Viber, or Phone is opened.\n\nRecording starts only after you tap Start Recording. The app records microphone input; Android may not provide the other caller's audio. Get consent from everyone involved.\n"
             textSize = 15f
         }
 
