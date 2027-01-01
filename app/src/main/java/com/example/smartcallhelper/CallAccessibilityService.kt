@@ -1,15 +1,20 @@
 package com.example.smartcallhelper
 
 import android.accessibilityservice.AccessibilityService
-import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
 import android.view.accessibility.AccessibilityEvent
+import androidx.core.app.NotificationCompat
 
 class CallAccessibilityService : AccessibilityService() {
+
+    private val channelId = "CallPromptChannel"
+    private val notificationId = 2001
+    private var lastPromptPackage: String? = null
+    private var lastPromptAt = 0L
 
     private val targetPackages = setOf(
         "com.whatsapp",
@@ -23,75 +28,66 @@ class CallAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        createNotificationChannel()
-    }
-
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-
-        val packageName = event.packageName?.toString() ?: return
-        if (packageName !in targetPackages) return
-
-        val appLabel = when {
-            packageName.contains("whatsapp") -> "WhatsApp"
-            packageName.contains("orca") -> "Messenger"
-            packageName.contains("telegram") -> "Telegram"
-            packageName.contains("viber") -> "Viber"
-            else -> "Phone"
-        }
-
-        showReminder(appLabel)
-    }
-
-    private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
-                CHANNEL_ID,
-                "Call reminders",
-                NotificationManager.IMPORTANCE_DEFAULT
-            ).apply {
-                description = "Reminders when a supported calling app is opened"
-            }
+                channelId,
+                "Call Recording Prompts",
+                NotificationManager.IMPORTANCE_HIGH
+            )
             getSystemService(NotificationManager::class.java)
                 .createNotificationChannel(channel)
         }
     }
 
-    private fun showReminder(appLabel: String) {
-        val intent = Intent(this, HelperMainActivity::class.java)
-        val pendingIntent = PendingIntent.getActivity(
-            this,
-            1001,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or
-                (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
-        )
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        val pkg = event?.packageName?.toString() ?: return
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        if (pkg !in targetPackages) return
 
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(this, CHANNEL_ID)
+        // Avoid repeatedly posting the same prompt for rapid window events.
+        val now = System.currentTimeMillis()
+        if (pkg == lastPromptPackage && now - lastPromptAt < 15_000L) return
+        lastPromptPackage = pkg
+        lastPromptAt = now
+
+        val label = when {
+            pkg.contains("whatsapp") -> "WhatsApp"
+            pkg.contains("orca") -> "Messenger"
+            pkg.contains("telegram") -> "Telegram"
+            pkg.contains("viber") -> "Viber"
+            else -> "Phone"
+        }
+        showStartPrompt(label)
+    }
+
+    private fun showStartPrompt(label: String) {
+        val startIntent = Intent(this, HelperRecordingService::class.java).apply {
+            action = HelperRecordingService.ACTION_START
+            putExtra(HelperRecordingService.EXTRA_LABEL, label)
+        }
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
+        val startPending = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            PendingIntent.getForegroundService(this, 0, startIntent, flags)
         } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(this)
+            PendingIntent.getService(this, 0, startIntent, flags)
         }
 
-        val notification = builder
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Smart Call Helper")
-            .setContentText("$appLabel opened. This app does not record calls.")
-            .setContentIntent(pendingIntent)
+        val notification = NotificationCompat.Builder(this, channelId)
+            .setContentTitle("$label Call Detected")
+            .setContentText("Tap Start Recording only if you have permission from everyone involved.")
+            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .addAction(
+                android.R.drawable.ic_media_play,
+                "Start Recording",
+                startPending
+            )
             .setAutoCancel(true)
             .build()
 
         getSystemService(NotificationManager::class.java)
-            .notify(NOTIFICATION_ID, notification)
+            .notify(notificationId, notification)
     }
 
-    override fun onInterrupt() {
-        // No audio capture or background recording is performed.
-    }
-
-    companion object {
-        private const val CHANNEL_ID = "smart_call_reminders"
-        private const val NOTIFICATION_ID = 4102
-    }
+    override fun onInterrupt() {}
 }
