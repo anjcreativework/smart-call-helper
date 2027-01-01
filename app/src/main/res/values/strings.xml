@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Smart Call Helper</string>
+    <string name="accessibility_desc">Detects selected calling apps and displays a reminder. It does not record audio.</string>
+</resources>
