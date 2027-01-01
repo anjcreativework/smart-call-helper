@@ -22,6 +22,11 @@ import androidx.core.content.ContextCompat
 
 class HelperMainActivity : ComponentActivity() {
 
+    companion object {
+        const val ACTION_START_RECORDING = "com.example.smartcallhelper.START_RECORDING"
+    }
+
+    private var pendingRecordingLabel: String? = null
     private lateinit var serviceStatusText: TextView
     private lateinit var micStatusText: TextView
     private lateinit var phoneStatusText: TextView
@@ -37,13 +42,30 @@ class HelperMainActivity : ComponentActivity() {
 
     private val permLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { refreshStatuses() }
+    ) { results ->
+        refreshStatuses()
+        if (results[Manifest.permission.RECORD_AUDIO] == true) {
+            pendingRecordingLabel?.let { startUserRequestedRecording(it) }
+        }
+        pendingRecordingLabel = null
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         window.statusBarColor = Color.parseColor("#0F172A")
         window.navigationBarColor = Color.parseColor("#0F172A")
+
+        if (intent?.action == ACTION_START_RECORDING) {
+            val label = intent.getStringExtra(HelperRecordingService.EXTRA_LABEL) ?: "Call"
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED
+            ) {
+                startUserRequestedRecording(label)
+            } else {
+                pendingRecordingLabel = label
+            }
+        }
 
         permLauncher.launch(permissionList.toTypedArray())
 
@@ -239,6 +261,18 @@ class HelperMainActivity : ComponentActivity() {
 
         phoneStatusText.text = if (phoneOk) "●  Phone State (Auto-Stop):  GRANTED" else "○  Phone State (Auto-Stop):  NEEDED"
         phoneStatusText.setTextColor(Color.parseColor(if (phoneOk) "#2DD4BF" else "#FBBF24"))
+    }
+
+    private fun startUserRequestedRecording(label: String) {
+        val serviceIntent = Intent(this, HelperRecordingService::class.java).apply {
+            action = HelperRecordingService.ACTION_START
+            putExtra(HelperRecordingService.EXTRA_LABEL, label)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            ContextCompat.startForegroundService(this, serviceIntent)
+        } else {
+            startService(serviceIntent)
+        }
     }
 
     private fun isAccessibilityEnabled(): Boolean {
