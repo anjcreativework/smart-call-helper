@@ -21,7 +21,7 @@ class HelperMainActivity : ComponentActivity() {
 
     private var pendingRecordingLabel: String? = null
 
-    private val permissionsLauncher = registerForActivityResult(
+    private val permLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
         if (results[Manifest.permission.RECORD_AUDIO] == true) {
@@ -33,6 +33,15 @@ class HelperMainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        val perms = mutableListOf(
+            Manifest.permission.RECORD_AUDIO,
+            Manifest.permission.READ_PHONE_STATE
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            perms.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        permLauncher.launch(perms.toTypedArray())
+
         if (intent?.action == ACTION_START_RECORDING) {
             val label = intent.getStringExtra(HelperRecordingService.EXTRA_LABEL) ?: "Call"
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
@@ -41,10 +50,7 @@ class HelperMainActivity : ComponentActivity() {
                 startUserRequestedRecording(label)
             } else {
                 pendingRecordingLabel = label
-                requestNeededPermissions()
             }
-        } else {
-            requestNeededPermissions()
         }
 
         val layout = LinearLayout(this).apply {
@@ -58,11 +64,11 @@ class HelperMainActivity : ComponentActivity() {
         }
 
         val info = TextView(this).apply {
-            text = "\nEnable Accessibility Service to receive reminders when WhatsApp, Messenger, Telegram, Viber, or Phone is opened.\n\nRecording starts only after you tap Start Recording. The app records microphone input; Android may not provide the other caller's audio. Get consent from everyone involved.\n"
+            text = "\nTap 'Start Recording' on the notification when you want to record a call. Recording will automatically stop and save to Music/SmartCallNote when the call ends. Recording uses the microphone and may not capture the other caller.\n"
             textSize = 15f
         }
 
-        val openButton = Button(this).apply {
+        val openBtn = Button(this).apply {
             text = "Enable Accessibility Service"
             setOnClickListener {
                 startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
@@ -71,19 +77,8 @@ class HelperMainActivity : ComponentActivity() {
 
         layout.addView(title)
         layout.addView(info)
-        layout.addView(openButton)
+        layout.addView(openBtn)
         setContentView(layout)
-    }
-
-    private fun requestNeededPermissions() {
-        val permissions = mutableListOf(
-            Manifest.permission.RECORD_AUDIO,
-            Manifest.permission.READ_PHONE_STATE
-        )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            permissions += Manifest.permission.POST_NOTIFICATIONS
-        }
-        permissionsLauncher.launch(permissions.toTypedArray())
     }
 
     private fun startUserRequestedRecording(label: String) {
