@@ -23,6 +23,7 @@ import java.util.Locale
 class HelperRecordingService : Service() {
 
     private var mediaRecorder: MediaRecorder? = null
+
     companion object {
         const val ACTION_START = "ACTION_HELPER_START"
         const val ACTION_STOP = "ACTION_HELPER_STOP"
@@ -32,7 +33,6 @@ class HelperRecordingService : Service() {
 
         @Volatile
         var isRecording: Boolean = false
-            private set
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -125,13 +125,13 @@ class HelperRecordingService : Service() {
             isRecording = true
         } catch (e: Exception) {
             e.printStackTrace()
-            releaseRecorder(deleteIncomplete = true)
+            releaseRecorder()
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         }
     }
 
-    private fun releaseRecorder(deleteIncomplete: Boolean) {
+    private fun releaseRecorder() {
         val recorder = mediaRecorder
         mediaRecorder = null
         if (recorder != null) {
@@ -153,7 +153,7 @@ class HelperRecordingService : Service() {
     }
 
     private fun stopRecording() {
-        releaseRecorder(deleteIncomplete = false)
+        releaseRecorder()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -161,7 +161,7 @@ class HelperRecordingService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
-        releaseRecorder(deleteIncomplete = false)
+        releaseRecorder()
         super.onDestroy()
     }
 }
