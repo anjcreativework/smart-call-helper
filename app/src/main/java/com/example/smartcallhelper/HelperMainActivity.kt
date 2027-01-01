@@ -166,9 +166,14 @@ class HelperMainActivity : ComponentActivity() {
         }
 
         val infoBody = TextView(this).apply {
-            text = "1. Tap 'Start Recording' on the notification when you want to record a call.\n\n" +
-                "2. Recording automatically stops and saves safely to Music/SmartCallNote when the call ends.\n\n" +
-                "3. Uses microphone audio — turn on loudspeaker for best two-way clarity."
+            text = "How to Enable (Android 13+):\n" +
+                "1. Tap 'Step 1: Open App Info' below.\n" +
+                "2. Tap the 3 dots (⋮) at top-right -> 'Allow restricted settings'.\n" +
+                "3. Come back & tap 'Enable Accessibility Service'.\n\n" +
+                "Privacy Protection:\n" +
+                "• No INTERNET permission or cloud uploads by this app.\n" +
+                "• Does NOT retrieve screen content or passwords.\n" +
+                "• Recordings are saved locally in Music/SmartCallNote."
             textSize = 13f
             setTextColor(Color.parseColor("#CBD5E1"))
             setLineSpacing(3f, 1.2f)
@@ -197,6 +202,29 @@ class HelperMainActivity : ComponentActivity() {
             }
         }
 
+        val allowRestrictedBtn = Button(this).apply {
+            text = "Step 1: Open App Info (Allow Restricted Setting)"
+            isAllCaps = false
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#334155"))
+                cornerRadius = 14.dp().toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                50.dp()
+            ).apply { bottomMargin = 12.dp() }
+            setOnClickListener {
+                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = android.net.Uri.fromParts("package", packageName, null)
+                }
+                startActivity(intent)
+            }
+        }
+
         val permBtn = Button(this).apply {
             text = "Check Permissions"
             isAllCaps = false
@@ -222,6 +250,7 @@ class HelperMainActivity : ComponentActivity() {
         container.addView(subtitle)
         container.addView(statusCard)
         container.addView(infoCard)
+        container.addView(allowRestrictedBtn)
         container.addView(openBtn)
         container.addView(permBtn)
         root.addView(container)
