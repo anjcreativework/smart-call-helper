@@ -23,14 +23,16 @@ import java.util.Locale
 class HelperRecordingService : Service() {
 
     private var mediaRecorder: MediaRecorder? = null
-    private var isRecording = false
-
     companion object {
         const val ACTION_START = "ACTION_HELPER_START"
         const val ACTION_STOP = "ACTION_HELPER_STOP"
         const val EXTRA_LABEL = "EXTRA_LABEL"
         const val CHANNEL_ID = "HelperActiveRecording"
         const val NOTIFICATION_ID = 2002
+
+        @Volatile
+        var isRecording: Boolean = false
+            private set
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
