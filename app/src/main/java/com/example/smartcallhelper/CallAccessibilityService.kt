@@ -61,21 +61,20 @@ class CallAccessibilityService : AccessibilityService() {
     }
 
     private fun showStartPrompt(label: String) {
-        val startIntent = Intent(this, HelperRecordingService::class.java).apply {
-            action = HelperRecordingService.ACTION_START
+        // Open the app from the notification so the microphone foreground service
+        // is started while the user-visible activity is in the foreground.
+        val startIntent = Intent(this, HelperMainActivity::class.java).apply {
+            action = HelperMainActivity.ACTION_START_RECORDING
             putExtra(HelperRecordingService.EXTRA_LABEL, label)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or
             (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
-        val startPending = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            PendingIntent.getForegroundService(this, 0, startIntent, flags)
-        } else {
-            PendingIntent.getService(this, 0, startIntent, flags)
-        }
+        val startPending = PendingIntent.getActivity(this, 0, startIntent, flags)
 
         val notification = NotificationCompat.Builder(this, channelId)
             .setContentTitle("$label Call Detected")
-            .setContentText("Tap Start Recording only if you have permission from everyone involved.")
+            .setContentText("Open the app to confirm microphone permission and start recording.")
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .addAction(
                 android.R.drawable.ic_media_play,
