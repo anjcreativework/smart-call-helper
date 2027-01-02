@@ -30,27 +30,38 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Prepare release signing keystore
+      - name: Prepare and verify release signing keystore
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$SIGNING_KEY" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$SIGNING_KEY" | base64 --decode > app/smartcallkey.jks
-            test -s app/smartcallkey.jks
-            echo "Release signing keystore prepared."
-          else
-            echo "Signing secrets unavailable; release AAB will be unsigned."
+          set -euo pipefail
+
+          if [ -z "$SIGNING_KEY" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::One or more release signing secrets are missing. Add all four Actions secrets."
+            exit 1
           fi
 
-      - name: Build debug APK and release AAB
+          printf '%s' "$SIGNING_KEY" | base64 --decode > app/smartcallkey.jks
+          test -s app/smartcallkey.jks
+
+          keytool -list -keystore app/smartcallkey.jks -storepass "$KEY_STORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null
+          keytool -certreq -keystore app/smartcallkey.jks -storepass "$KEY_STORE_PASSWORD" -keypass "$KEY_PASSWORD" -alias "$KEY_ALIAS" -file "$RUNNER_TEMP/signing-check.csr" > /dev/null
+          rm -f "$RUNNER_TEMP/signing-check.csr"
+
+          echo "Release signing keystore and both passwords verified."
+
+      - name: Build debug APK and signed release AAB
         env:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle :app:assembleDebug :app:bundleRelease
+
+      - name: Verify release AAB exists
+        run: test -s app/build/outputs/bundle/release/app-release.aab
 
       - name: Upload APK and AAB
         uses: actions/upload-artifact@v4
