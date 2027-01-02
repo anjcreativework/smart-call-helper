@@ -1,10 +1,10 @@
 name: Publish Smart Call Helper Release
 
 on:
-  push:
+  workflow_run:
+    workflows: ["Android APK and AAB Build"]
+    types: [completed]
     branches: ["main"]
-    paths:
-      - ".github/workflows/publish-release.yml"
 
 permissions:
   contents: write
@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   publish:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     name: Publish signed APK release
     runs-on: ubuntu-latest
     steps:
@@ -20,7 +21,7 @@ jobs:
         with:
           name: Smart-Call-Helper-Android-Build
           path: ./release
-          run-id: 53268876546
+          run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Prepare APK release asset
