@@ -1,0 +1,9 @@
+# Android build outputs
+.gradle/
+**/build/
+
+# Signing credentials - never commit these files
+app/*.jks
+app/*.keystore
+key_base64.txt
+signing-secrets.txt
