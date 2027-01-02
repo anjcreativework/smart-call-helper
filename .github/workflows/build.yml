@@ -31,12 +31,19 @@ jobs:
           gradle-version: "8.9"
 
       - name: Prepare release signing keystore
-        if: ${{ secrets.SIGNING_KEY != '' && secrets.KEY_ALIAS != '' && secrets.KEY_STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "$SIGNING_KEY" | base64 --decode > app/smartcallkey.jks
-          test -s app/smartcallkey.jks
+          if [ -n "$SIGNING_KEY" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$SIGNING_KEY" | base64 --decode > app/smartcallkey.jks
+            test -s app/smartcallkey.jks
+            echo "Release signing keystore prepared."
+          else
+            echo "Signing secrets unavailable; release AAB will be unsigned."
+          fi
 
       - name: Build debug APK and release AAB
         env:
