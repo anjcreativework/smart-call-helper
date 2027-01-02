@@ -100,4 +100,5 @@ jobs:
         if: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Publish signed APK v1.0' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release view v1.0 --json assets --jq '.assets[] | select(.name == "SmartCallHelper.apk") | {name: .name, size: .size, url: .url}'
+        run: |
+          gh release view v1.0 --json assets --jq '.assets[] | select(.name == "SmartCallHelper.apk") | {name: .name, size: .size, url: .url}'
