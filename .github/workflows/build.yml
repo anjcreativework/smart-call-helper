@@ -30,7 +30,19 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Prepare release signing keystore
+        if: ${{ secrets.SIGNING_KEY != '' && secrets.KEY_ALIAS != '' && secrets.KEY_STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          echo "$SIGNING_KEY" | base64 --decode > app/smartcallkey.jks
+          test -s app/smartcallkey.jks
+
       - name: Build debug APK and release AAB
+        env:
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle :app:assembleDebug :app:bundleRelease
 
       - name: Upload APK and AAB
