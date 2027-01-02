@@ -53,15 +53,17 @@ jobs:
 
           echo "Release signing keystore and both passwords verified."
 
-      - name: Build debug APK and signed release AAB
+      - name: Build debug APK, signed release APK and signed release AAB
         env:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle :app:assembleDebug :app:bundleRelease
+        run: gradle :app:assembleDebug :app:assembleRelease :app:bundleRelease
 
-      - name: Verify release AAB exists
-        run: test -s app/build/outputs/bundle/release/app-release.aab
+      - name: Verify signed release APK and AAB exist
+        run: |
+          test -s app/build/outputs/apk/release/app-release.apk
+          test -s app/build/outputs/bundle/release/app-release.aab
 
       - name: Upload APK and AAB
         uses: actions/upload-artifact@v4
@@ -69,6 +71,7 @@ jobs:
           name: Smart-Call-Helper-Android-Build
           path: |
             app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*.apk
             app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
           retention-days: 14
